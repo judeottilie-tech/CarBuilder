@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CarBuilderAPI", "CarBuilderAPI.csproj", "{22C36A96-33FC-6C05-206E-A1D85B43DAEF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{22C36A96-33FC-6C05-206E-A1D85B43DAEF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{22C36A96-33FC-6C05-206E-A1D85B43DAEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{22C36A96-33FC-6C05-206E-A1D85B43DAEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{22C36A96-33FC-6C05-206E-A1D85B43DAEF}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {72F1A5A6-1ECB-4693-ACBC-F2E5A31DD77A}
+	EndGlobalSection
+EndGlobal
