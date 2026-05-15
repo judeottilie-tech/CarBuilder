@@ -14,6 +14,8 @@ public class OrderDTO
 
     public int? InteriorId { get; set; }
 
+    public bool Fulfilled { get; set; }
+
     public PaintColorDTO PaintColor { get; set; }
 
     public InteriorDTO Interior { get; set; }
@@ -21,5 +23,11 @@ public class OrderDTO
     public TechnologyDTO Technology { get; set; }
 
     public WheelsDTO Wheels { get; set; }
+
+    public decimal TotalCost => 
+        (PaintColor?.Price ?? 0) + 
+        (Interior?.Price ?? 0) + 
+        (Technology?.Price ?? 0) + 
+        (Wheels?.Price ?? 0);
     
 };

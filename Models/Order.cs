@@ -14,6 +14,8 @@ public class Order
 
     public int? InteriorId { get; set; }
 
+    public bool Fulfilled { get; set; }
+
     public PaintColor PaintColor { get; set; }
 
     public Interior Interior { get; set; }

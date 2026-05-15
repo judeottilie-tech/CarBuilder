@@ -116,11 +116,11 @@ List<Wheels> wheels = new List<Wheels>
 List<Order> orders = new List<Order>
 {};
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddCors();
 
 var app = builder.Build();
 
@@ -128,13 +128,19 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.UseCors(options =>
+    {
+        options.AllowAnyOrigin();
+        options.AllowAnyMethod();
+        options.AllowAnyHeader();
+    });
 }
 
 app.UseHttpsRedirection();
 
 
 
-app.MapGet("/paintcolor", () =>
+app.MapGet("/paintcolors", () =>
 {
     return paintColors.Select(pc => new PaintColorDTO
     {
@@ -144,7 +150,7 @@ app.MapGet("/paintcolor", () =>
     });
 });
 
-app.MapGet("/interior", () =>
+app.MapGet("/interiors", () =>
 {
     return interiors.Select(ir => new InteriorDTO
     {
@@ -154,7 +160,7 @@ app.MapGet("/interior", () =>
     });
 });
 
-app.MapGet("/techologies", () =>
+app.MapGet("/technologies", () =>
 {
     return technologies.Select(t => new TechnologyDTO
     {
@@ -181,84 +187,63 @@ app.MapGet("/wheels", () =>
 //
 
 
-app.MapGet("/orders", () =>
+app.MapGet("/orders", (int? paintId) =>
 {
-    return orders.Select(order =>
+    foreach (Order order in orders)
     {
-    PaintColor paintColor = paintColors.FirstOrDefault(pc => pc.Id == order.PaintId);
-    Interior interior = interiors.FirstOrDefault(ir => ir.Id == order.InteriorId);
-    Technology technology = technologies.FirstOrDefault(t => t.Id == order.TechnologyId);
-    Wheels wheel = wheels.FirstOrDefault(w => w.Id == order.WheelId);
+        order.Wheels = wheels.First(w => w.Id == order.WheelId);
+        order.Technology = technologies.First(w => w.Id == order.TechnologyId);
+        order.PaintColor = paints.First(w => w.Id == order.PaintId);
+        order.Interior = interiors.First(w => w.Id == order.InteriorId);
+    }
 
-    return new OrderDTO
+    List<Order> filteredOrders = orders.Where(o => !o.Fulfilled).ToList();
+
+    if (paintId != null)
     {
-        Id = order.Id,
-        Timestamp = order.Timestamp,
-        PaintId = order.PaintId,
-        InteriorId = order.InteriorId,
-        TechnologyId = order.TechnologyId,
-        WheelId = order.WheelId,
-        PaintColor = paintColor == null ? null : new PaintColorDTO
+        filteredOrders = filteredOrders.Where(order => order.PaintId == paintId).ToList();
+    }
+
+    return filteredOrders.Select(o => new OrderDTO
+    {
+        Id = o.Id,
+        Timestamp = o.Timestamp,
+        TechnologyId = o.TechnologyId,
+        Technology = new TechnologyDTO
         {
-            Id = paintColor.Id,
-            Price = paintColor.Price,
-            Color = paintColor.Color
+            Id = o.Technology.Id,
+            Package = o.Technology.Package,
+            Price = o.Technology.Price
         },
-        Interior = interior == null ? null : new InteriorDTO
+        WheelId = o.WheelId,
+        Wheels = new WheelsDTO
         {
-            Id = interior.Id,
-            Price = interior.Price,
-            Material = interior.Material
+            Id = o.Wheels.Id,
+            Style = o.Wheels.Style,
+            Price = o.Wheels.Price
         },
-        Technology = technology == null ? null : new TechnologyDTO
+        InteriorId = o.InteriorId,
+        Interior = new InteriorDTO
         {
-            Id = technology.Id,
-            Price = technology.Price,
-            Package = technology.Package
+            Id = o.Interior.Id,
+            Material = o.Interior.Material,
+            Price = o.Interior.Price
         },
-        Wheels = wheel == null ? null : new WheelsDTO
+        PaintId = o.PaintId,
+        PaintColor = new PaintColorDTO
         {
-            Id = wheel.Id,
-            Price = wheel.Price,
-            Style = wheel.Style
-        }
-    };
-    }); 
-});   
+            Id = o.PaintColor.Id,
+            Color = o.PaintColor.Color,
+            Price = o.PaintColor.Price
+        },
+    }).ToList();
+});
 
 
 app.MapPost("/orders", (Order order) =>
 {
-    PaintColor paintColor = paintColors.FirstOrDefault(pc => pc.Id == order.PaintId);
-
-    if (paintColor == null)
-    {
-        return Results.BadRequest();
-    }
-
-    Interior interior = interiors.FirstOrDefault(ir => ir.Id == order.InteriorId);
-
-    if (interior == null)
-    {
-        return Results.BadRequest();
-    }
-
-    Technology technology = technologies.FirstOrDefault(t => t.Id == order.TechnologyId);
-
-    if (technology == null)
-    {
-        return Results.BadRequest();
-    }
-
-    Wheels wheel = wheels.FirstOrDefault(w => w.Id == order.WheelId);
-
-    if (wheels == null)
-    {
-        return Results.BadRequest();
-    }
-
     order.Timestamp = DateTime.Now;
-    order.Id = orders.Max(o => o.Id) + 1;
+    order.Id = orders.Any() ? orders.Max(o => o.Id) + 1 : 1;
     orders.Add(order);
 
     return Results.Created($"/orders/{order.Id}", new OrderDTO
@@ -268,33 +253,23 @@ app.MapPost("/orders", (Order order) =>
         PaintId = order.PaintId,
         InteriorId = order.InteriorId,
         TechnologyId = order.TechnologyId,
-        WheelId = order.WheelId,
-        PaintColor = paintColor == null ? null : new PaintColorDTO
-        {
-            Id = paintColor.Id,
-            Price = paintColor.Price,
-            Color = paintColor.Color
-        },
-        Interior = interior == null ? null : new InteriorDTO
-        {
-            Id = interior.Id,
-            Price = interior.Price,
-            Material = interior.Material
-        },
-        Technology = technology == null ? null : new TechnologyDTO
-        {
-            Id = technology.Id,
-            Price = technology.Price,
-            Package = technology.Package
-        },
-        Wheels = wheel == null ? null : new WheelsDTO
-        {
-            Id = wheel.Id,
-            Price = wheel.Price,
-            Style = wheel.Style
-        }
+        WheelId = order.WheelId
     });
 });
+
+app.MapPost("/orders/{id}/fulfill", (int id) =>
+{
+    Order order = orders.FirstOrDefault(o => o.Id == id);
+
+    if (order == null)
+    {
+        return Results.NotFound();
+    }
+
+    order.Fulfilled = true;
+    return Results.NoContent();
+});
+
 
 
 
